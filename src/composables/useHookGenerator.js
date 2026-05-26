@@ -29,7 +29,6 @@ export function useHookGenerator() {
     }
 
     isLoading.value = true
-    error.value = null
     hooks.value = []
 
     const prompt = buildPrompt(topic, platform, contentType)
@@ -107,9 +106,21 @@ export function useHookGenerator() {
             },
             body: retryBody
           })
+
+          if (!retryRes.ok) {
+            const statusErrors = {
+              401: ERROR_MESSAGES.UNAUTHORIZED,
+              429: ERROR_MESSAGES.RATE_LIMITED
+            }
+            throw new Error(statusErrors[retryRes.status] || ERROR_MESSAGES.DEFAULT(retryRes.status))
+          }
+
           const retryData = await retryRes.json()
           retryContent = retryData.choices?.[0]?.message?.content
-        } catch {
+        } catch (e) {
+          if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+            throw new Error(ERROR_MESSAGES.NETWORK)
+          }
           throw new Error(parseErr.message)
         }
 
@@ -121,6 +132,7 @@ export function useHookGenerator() {
       }
 
       hooks.value = parsed
+      error.value = null
     } catch (e) {
       error.value = e.message
     } finally {
