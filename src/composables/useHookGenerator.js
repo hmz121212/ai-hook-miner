@@ -65,7 +65,14 @@ export function useHookGenerator() {
             401: ERROR_MESSAGES.UNAUTHORIZED,
             429: ERROR_MESSAGES.RATE_LIMITED
           }
-          throw new Error(statusErrors[response.status] || ERROR_MESSAGES.DEFAULT(response.status))
+          // Try to get API error detail
+          let apiMsg = ''
+          try {
+            const errData = await response.json()
+            apiMsg = errData.error?.message || errData.message || ''
+          } catch {}
+          const baseMsg = statusErrors[response.status] || ERROR_MESSAGES.DEFAULT(response.status)
+          throw new Error(apiMsg ? `${baseMsg} — ${apiMsg}` : baseMsg)
         }
 
         const data = await response.json()
@@ -136,7 +143,13 @@ export function useHookGenerator() {
                 401: ERROR_MESSAGES.UNAUTHORIZED,
                 429: ERROR_MESSAGES.RATE_LIMITED
               }
-              throw new Error(statusErrors[retryRes.status] || ERROR_MESSAGES.DEFAULT(retryRes.status))
+              let apiMsg = ''
+              try {
+                const errData = await retryRes.json()
+                apiMsg = errData.error?.message || errData.message || ''
+              } catch {}
+              const baseMsg = statusErrors[retryRes.status] || ERROR_MESSAGES.DEFAULT(retryRes.status)
+              throw new Error(apiMsg ? `${baseMsg} — ${apiMsg}` : baseMsg)
             }
 
             const retryData = await retryRes.json()
