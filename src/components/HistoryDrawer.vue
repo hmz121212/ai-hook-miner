@@ -1,10 +1,10 @@
 <template>
   <el-drawer
-    v-model="visible"
+    :model-value="visible"
+    @update:model-value="onClose"
     :title="drawerTitle"
     direction="rtl"
     size="420px"
-    :before-close="onClose"
   >
     <template v-if="items.length === 0">
       <div class="empty-drawer">
