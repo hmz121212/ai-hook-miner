@@ -44,29 +44,43 @@ export function useHookGenerator() {
     })
 
     const makeRequest = async () => {
-      const response = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body
-      })
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 30000)
 
-      if (!response.ok) {
-        const statusErrors = {
-          401: ERROR_MESSAGES.UNAUTHORIZED,
-          429: ERROR_MESSAGES.RATE_LIMITED
+      try {
+        const response = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body,
+          signal: controller.signal
+        })
+
+        clearTimeout(timeout)
+
+        if (!response.ok) {
+          const statusErrors = {
+            401: ERROR_MESSAGES.UNAUTHORIZED,
+            429: ERROR_MESSAGES.RATE_LIMITED
+          }
+          throw new Error(statusErrors[response.status] || ERROR_MESSAGES.DEFAULT(response.status))
         }
-        throw new Error(statusErrors[response.status] || ERROR_MESSAGES.DEFAULT(response.status))
-      }
 
-      const data = await response.json()
-      const content = data.choices?.[0]?.message?.content
-      if (!content) {
-        throw new Error('AI 返回内容为空，请重试。')
+        const data = await response.json()
+        const content = data.choices?.[0]?.message?.content
+        if (!content) {
+          throw new Error('AI 返回内容为空，请重试。')
+        }
+        return content
+      } catch (e) {
+        clearTimeout(timeout)
+        if (e.name === 'AbortError') {
+          throw new Error('请求超时（30秒），请检查网络或 API 服务状态')
+        }
+        throw e
       }
-      return content
     }
 
     try {
@@ -74,7 +88,10 @@ export function useHookGenerator() {
       try {
         content = await makeRequest()
       } catch (e) {
-        if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+        if (e.name === 'AbortError') {
+          throw new Error('请求超时（30秒），请检查网络或 API 服务状态')
+        }
+        if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError') || e.name === 'TypeError') {
           throw new Error(ERROR_MESSAGES.NETWORK)
         }
         throw e
@@ -98,25 +115,39 @@ export function useHookGenerator() {
 
         let retryContent
         try {
-          const retryRes = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-            },
-            body: retryBody
-          })
+          const controller = new AbortController()
+          const timeout = setTimeout(() => controller.abort(), 30000)
 
-          if (!retryRes.ok) {
-            const statusErrors = {
-              401: ERROR_MESSAGES.UNAUTHORIZED,
-              429: ERROR_MESSAGES.RATE_LIMITED
+          try {
+            const retryRes = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+              },
+              body: retryBody,
+              signal: controller.signal
+            })
+
+            clearTimeout(timeout)
+
+            if (!retryRes.ok) {
+              const statusErrors = {
+                401: ERROR_MESSAGES.UNAUTHORIZED,
+                429: ERROR_MESSAGES.RATE_LIMITED
+              }
+              throw new Error(statusErrors[retryRes.status] || ERROR_MESSAGES.DEFAULT(retryRes.status))
             }
-            throw new Error(statusErrors[retryRes.status] || ERROR_MESSAGES.DEFAULT(retryRes.status))
-          }
 
-          const retryData = await retryRes.json()
-          retryContent = retryData.choices?.[0]?.message?.content
+            const retryData = await retryRes.json()
+            retryContent = retryData.choices?.[0]?.message?.content
+          } catch (e) {
+            clearTimeout(timeout)
+            if (e.name === 'AbortError') {
+              throw new Error('请求超时（30秒），请检查网络或 API 服务状态')
+            }
+            throw e
+          }
         } catch (e) {
           if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
             throw new Error(ERROR_MESSAGES.NETWORK)
