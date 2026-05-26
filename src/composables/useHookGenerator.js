@@ -34,7 +34,7 @@ export function useHookGenerator() {
     const prompt = buildPrompt(topic, platform, contentType)
 
     const body = JSON.stringify({
-      model: model || 'gpt-4o-mini',
+      model: model || 'deepseek-chat',
       messages: [
         { role: 'system', content: '你是一个爆款文案生成器。始终返回严格JSON数组。' },
         { role: 'user', content: prompt }
@@ -48,7 +48,7 @@ export function useHookGenerator() {
       const timeout = setTimeout(() => controller.abort(), 30000)
 
       try {
-        const response = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
+        const response = await fetch(endpoint || 'https://api.deepseek.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -104,7 +104,7 @@ export function useHookGenerator() {
       } catch (parseErr) {
         // Retry once
         const retryBody = JSON.stringify({
-          model: model || 'gpt-4o-mini',
+          model: model || 'deepseek-chat',
           messages: [
             { role: 'system', content: '你是一个爆款文案生成器。始终返回严格JSON数组，不要markdown包裹。' },
             { role: 'user', content: prompt + '\n\n重要：只返回JSON数组，不要任何其他文字。' }
@@ -119,7 +119,7 @@ export function useHookGenerator() {
           const timeout = setTimeout(() => controller.abort(), 30000)
 
           try {
-            const retryRes = await fetch(endpoint || 'https://api.openai.com/v1/chat/completions', {
+            const retryRes = await fetch(endpoint || 'https://api.deepseek.com/v1/chat/completions', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',

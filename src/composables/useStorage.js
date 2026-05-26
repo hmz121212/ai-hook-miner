@@ -28,8 +28,8 @@ function safeSet(key, value) {
 export function useStorage() {
   const apiConfig = reactive({
     key: safeGet(STORAGE_KEYS.API_KEY, ''),
-    endpoint: safeGet(STORAGE_KEYS.API_ENDPOINT, 'https://api.openai.com/v1/chat/completions'),
-    model: safeGet(STORAGE_KEYS.API_MODEL, 'gpt-4o-mini')
+    endpoint: safeGet(STORAGE_KEYS.API_ENDPOINT, 'https://api.deepseek.com/v1/chat/completions'),
+    model: safeGet(STORAGE_KEYS.API_MODEL, 'deepseek-chat')
   })
 
   const history = reactive(safeGet(STORAGE_KEYS.HISTORY, []))
